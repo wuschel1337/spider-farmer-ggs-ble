@@ -5,13 +5,38 @@ to upstream. The controller's getDevSta reply carries
 "dehumidifier": {"modeType": 4, "on": 1, "level": 1} and
 "alarmLast": {"id": 328, ...}; upstream parses neither.
 
+Runtime vs. setting (2.1.1): upstream's _get_level() also accepts "mLevel",
+the MANUAL level from a getConfigField block. So after each config poll the
+humidifier showed level 1 / on although getDevSta said level 0 (not running).
+humidifier_run_level / humidifier_running are taken only from runtime blocks
+(exact "level"/"on" keys, never a config block). The dehumidifier uses the
+same rule.
+
 The dehumidifier is read only: getConfigField has only ever returned
 {"modeType", "level"} for it, not a full config block, so nothing is
 written back (see _is_config_block in coordinator.py for why that matters).
 """
 from __future__ import annotations
 
-from .coordinator import SpiderFarmerGGSCoordinator, _get_level
+from .coordinator import SpiderFarmerGGSCoordinator, _is_config_block
+
+_EXT_FIELDS = (
+    "dehumidifier_on", "dehumidifier_level", "dehumidifier_mode", "alarm_id",
+    "humidifier_run_level", "humidifier_running",
+)
+
+
+def _runtime(block) -> tuple:
+    """(on, level) from a runtime block; (None, None) for config blocks."""
+    if not isinstance(block, dict) or not block or _is_config_block(block):
+        return None, None
+    if "mLevel" in block or "mOnOff" in block:
+        return None, None
+    level = block.get("level")
+    level = int(level) if isinstance(level, (int, float)) else None
+    on = block.get("on")
+    on = bool(on) if on is not None else (level > 0 if level is not None else None)
+    return on, level
 
 
 class SpiderFarmerGGSCoordinatorExt(SpiderFarmerGGSCoordinator):
@@ -22,26 +47,26 @@ class SpiderFarmerGGSCoordinatorExt(SpiderFarmerGGSCoordinator):
         self._init_ext_fields()
 
     def _init_ext_fields(self) -> None:
-        for name in ("dehumidifier_on", "dehumidifier_level",
-                     "dehumidifier_mode", "alarm_id"):
+        for name in _EXT_FIELDS:
             if not hasattr(self.data, name):
                 setattr(self.data, name, None)
 
     def _parse_devices(self, data: dict) -> None:
         super()._parse_devices(data)
         self._init_ext_fields()
-        dehumidifier = data.get("dehumidifier", {})
-        if not isinstance(dehumidifier, dict) or not dehumidifier:
-            return
         d = self.data
-        if "on" in dehumidifier:
-            d.dehumidifier_on = bool(dehumidifier["on"])
-        level = _get_level(dehumidifier)
-        if level is not None:
+
+        on, level = _runtime(data.get("humidifier"))
+        if level is not None or on is not None:
+            d.humidifier_run_level = level
+            d.humidifier_running = on
+
+        dehumidifier = data.get("dehumidifier")
+        on, level = _runtime(dehumidifier)
+        if level is not None or on is not None:
             d.dehumidifier_level = level
-            if "on" not in dehumidifier:
-                d.dehumidifier_on = level > 0
-        if "modeType" in dehumidifier:
+            d.dehumidifier_on = on
+        if isinstance(dehumidifier, dict) and "modeType" in dehumidifier:
             d.dehumidifier_mode = dehumidifier["modeType"]
 
     def _parse_alarm(self, data: dict) -> None:

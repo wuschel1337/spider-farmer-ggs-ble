@@ -29,6 +29,19 @@ EXTRA_SENSORS: tuple[GGSSensorDescription, ...] = (
         value_fn=lambda d: getattr(d, "alarm_id", None),
     ),
     GGSSensorDescription(
+        key="humidifier_running",
+        name="Humidifier Running",
+        icon="mdi:air-humidifier",
+        value_fn=lambda d: None if getattr(d, "humidifier_running", None) is None
+        else ("On" if d.humidifier_running else "Off"),
+    ),
+    GGSSensorDescription(
+        key="humidifier_run_level",
+        name="Humidifier Running Level",
+        icon="mdi:air-humidifier",
+        value_fn=lambda d: getattr(d, "humidifier_run_level", None),
+    ),
+    GGSSensorDescription(
         key="dehumidifier_state",
         name="Dehumidifier",
         icon="mdi:air-humidifier-off",
