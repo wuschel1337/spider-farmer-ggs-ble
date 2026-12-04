@@ -5,7 +5,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
 from .const import CONF_MAC_ADDRESS, DOMAIN, PLAN_STORAGE_PATH
-from .coordinator import SpiderFarmerGGSCoordinator
+from .coordinator_ext import SpiderFarmerGGSCoordinatorExt as SpiderFarmerGGSCoordinator
 from . import plan_storage
 
 PLATFORMS = ["sensor", "switch", "number", "select", "time"]
@@ -20,6 +20,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     await coordinator.async_config_entry_first_refresh()
 
     hass.data.setdefault(DOMAIN, {})[entry.entry_id] = coordinator
+
+    # Fork extension: extra read-only sensors (dehumidifier, alarm id).
+    from .sensor_ext import install as _install_extra_sensors
+    await hass.async_add_executor_job(_install_extra_sensors)
+
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
     await hass.async_add_executor_job(plan_storage.seed_defaults, PLAN_STORAGE_PATH)
