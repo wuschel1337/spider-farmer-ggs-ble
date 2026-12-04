@@ -1,3 +1,44 @@
+# Spider Farmer GGS – Fork mit Erweiterungen
+
+Dieses Repository ist ein Fork von [MarcHard-tech/spider-farmer-ggs-ble](https://github.com/MarcHard-tech/spider-farmer-ggs-ble). Grundlage ist dessen Version 2.0.0, die den verschlüsselten Bluetooth-Protokollstand der Firmware von 2026 unterstützt.
+
+## Dank an Marc
+
+Ein großes Dankeschön und viele Grüße an Marc (MarcHard-tech). Ohne seine Arbeit gäbe es diesen Fork nicht: Er hat das neue, verschlüsselte Protokoll nachvollziehbar gemacht, die Integration auf den aktuellen Firmwarestand gebracht und alles so sauber dokumentiert, dass man darauf aufbauen kann. Die Protokollbeschreibung weiter unten stammt vollständig von ihm.
+
+Dank gilt ebenso [cr0ssn0tice](https://github.com/cr0ssn0tice/Spider-Farmer-GGS-Controller-MQTT) für die Vorarbeit am ursprünglichen Protokoll.
+
+## Was der Fork ergänzt
+
+Der Fork erweitert das Original ausschließlich lesend. Es werden keine zusätzlichen Befehle an den Controller gesendet.
+
+- **Entfeuchter:** neue Sensoren für Zustand, Stufe und Modus des Entfeuchters.
+- **Befeuchter:** die tatsächliche Laufstufe als eigener Sensor. Das Original liest die Stufe teilweise aus dem Konfigurationsblock, wodurch nach einer Konfigurationsabfrage „Stufe 1“ angezeigt werden konnte, obwohl der Befeuchter nicht lief. Die neuen Sensoren werten nur die Laufzeitdaten aus.
+- **Alarme:** Kennung und Gerätetyp des zuletzt gemeldeten Alarms, damit sich Benachrichtigungen pro Alarm auslösen lassen.
+- **Installation über HACS:** eine `hacs.json` liegt bei.
+
+Die Originaldateien `coordinator.py` und `sensor.py` bleiben unverändert. Die Erweiterungen liegen getrennt in `coordinator_ext.py` und `sensor_ext.py`, damit sich spätere Änderungen aus dem Original leicht übernehmen lassen.
+
+## Installation
+
+1. In HACS unter *Benutzerdefinierte Repositories* dieses Repository als Typ *Integration* hinzufügen.
+2. Die Integration installieren und Home Assistant neu starten.
+3. Einrichtung wie im Original beschrieben (siehe unten).
+
+## Versionen
+
+Der Fork verwendet Versionen nach dem Schema `JJJJ.MM.N`. Welche Version des Originals jeweils die Grundlage bildet, steht im [Changelog](CHANGELOG.md).
+
+## Hinweis
+
+Die Hinweise des Originals gelten auch hier: Die Integration steuert Geräte, von denen Pflanzen abhängen. Die Nutzung erfolgt auf eigene Verantwortung.
+
+---
+
+*Ab hier folgt die unveränderte Beschreibung des Originals.*
+
+---
+
 # Spider Farmer GGS Controller — BLE Integration for Home Assistant
 
 A custom Home Assistant integration for the **Spider Farmer GGS grow controller**, over **Bluetooth Low Energy**. Local only — no cloud, no Wi-Fi bridge, no vendor account.
