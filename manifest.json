@@ -1,7 +1,7 @@
 {
   "domain": "spider_farmer_ggs",
   "name": "Spider Farmer GGS Controller",
-  "version": "2026.12.1",
+  "version": "2026.12.2",
   "documentation": "https://github.com/wuschel1337/spider-farmer-ggs-ble",
   "requirements": [],
   "dependencies": [
