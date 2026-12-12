@@ -6,8 +6,21 @@ Format angelehnt an [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 | Fork-Version | Basis (Original) | intern vorher |
 |---|---|---|
+| 2026.12.3 | 2.0.0 | – |
+| 2026.12.2 | 2.0.0 | – |
 | 2026.12.1 | 2.0.0 | 2.1.1 |
 | 2026.12.0 | 2.0.0 | 2.1.0 |
+
+## 2026.12.3
+- Log entlastet: Die Meldung „Spider Farmer GGS: writing N packet(s) …“ (bei jedem BLE-Schreibvorgang, mehrere tausend Mal am Tag) erscheint nicht mehr als Warnung, sondern nur noch bei aktivem Debug-Logging. Umgesetzt per Log-Filter in `coordinator_ext.py`; `coordinator.py` bleibt identisch mit dem Original. Verbindungs- und Fehlerwarnungen bleiben unverändert.
+- `deploy_stage`: Das Lesen der Preset-Datei läuft jetzt im Executor statt im Event-Loop. Behebt die Home-Assistant-Warnung „Detected blocking call to open … plan_storage.py“.
+- Basis: Original 2.0.0.
+
+## 2026.12.2
+- Brand-Icons (`brand/icon.png`, `brand/icon@2x.png`).
+- Release-Workflow: Tag und Release werden bei neuer Version in `manifest.json` automatisch angelegt, Release-Text aus diesem CHANGELOG.
+- README: Abschnitt zum Fork vorangestellt.
+- Basis: Original 2.0.0.
 
 ## 2026.12.1
 - Befeuchter: echte Laufstufe statt Hand-Einstellung. Neue Sensoren „Humidifier Running“ und „Humidifier Running Level“ (nur aus Laufzeitdaten, nie aus dem Konfigurationsblock). Behebt die falsche Anzeige „Stufe 1“, obwohl der Befeuchter nicht lief.

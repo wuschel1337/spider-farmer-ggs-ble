@@ -18,7 +18,39 @@ written back (see _is_config_block in coordinator.py for why that matters).
 """
 from __future__ import annotations
 
+import logging
+
 from .coordinator import SpiderFarmerGGSCoordinator, _is_config_block
+
+
+class _DemotePacketLog(logging.Filter):
+    """Stuft die Paket-Meldung von coordinator.py auf DEBUG herunter (2026.12.3).
+
+    coordinator.py schreibt bei jedem BLE-Schreibvorgang
+    "Spider Farmer GGS: writing N packet(s) ..." als WARNING – mehrere tausend
+    Mal am Tag. Die Datei bleibt aber byte-identisch mit dem Original, daher
+    wird die Meldung hier per Filter umgestuft. Sichtbar ist sie weiterhin,
+    wenn für die Integration Debug-Logging aktiv ist. Andere Warnungen
+    (Verbindungsabbrüche, Fehler) bleiben unverändert.
+    """
+
+    _PREFIX = "Spider Farmer GGS: writing "
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if (
+            record.levelno == logging.WARNING
+            and isinstance(record.msg, str)
+            and record.msg.startswith(self._PREFIX)
+        ):
+            record.levelno = logging.DEBUG
+            record.levelname = "DEBUG"
+            return logging.getLogger(record.name).isEnabledFor(logging.DEBUG)
+        return True
+
+
+_COORD_LOGGER = logging.getLogger(__name__.rsplit(".", 1)[0] + ".coordinator")
+if not any(isinstance(f, _DemotePacketLog) for f in _COORD_LOGGER.filters):
+    _COORD_LOGGER.addFilter(_DemotePacketLog())
 
 _EXT_FIELDS = (
     "dehumidifier_on", "dehumidifier_level", "dehumidifier_mode", "alarm_id",
