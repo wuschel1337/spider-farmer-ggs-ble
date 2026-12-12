@@ -396,7 +396,10 @@ async def async_handle_deploy_stage(hass: HomeAssistant, call: ServiceCall) -> d
     coordinator = _get_coordinator(hass)
     name = call.data["preset"]
 
-    body = plan_storage.get_preset(PLAN_STORAGE_PATH, name)
+    # Datei-Zugriff nicht im Event-Loop (HA meldete sonst "Detected blocking call").
+    body = await hass.async_add_executor_job(
+        plan_storage.get_preset, PLAN_STORAGE_PATH, name
+    )
     if body is None:
         raise HomeAssistantError(f"No preset named {name!r}")
 
