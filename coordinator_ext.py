@@ -2,7 +2,7 @@
 
 Kept apart from coordinator.py so the original file stays byte-identical
 to upstream. The controller's getDevSta reply carries
-"dehumidifier": {"modeType": 4, "on": 1, "level": 1} and
+"dehumidifier": {"modeType": 4, "level": 1} (aus) bzw. {"on": 1, "level": 0} (an) and
 "alarmLast": {"id": 328, ...}; upstream parses neither.
 
 Runtime vs. setting (2.1.1): upstream's _get_level() also accepts "mLevel",
@@ -18,6 +18,7 @@ written back (see _is_config_block in coordinator.py for why that matters).
 """
 from __future__ import annotations
 
+import json
 import logging
 
 from .coordinator import SpiderFarmerGGSCoordinator, _is_config_block
@@ -58,17 +59,24 @@ _EXT_FIELDS = (
 )
 
 
-def _runtime(block) -> tuple:
-    """(on, level) from a runtime block; (None, None) for config blocks."""
+def _runtime(block, devsta: bool = False) -> tuple:
+    """(on, level) from a runtime block; (None, None) for config blocks.
+
+    2026.12.5: Der Controller lässt Felder mit dem Wert 0 weg. Im getDevSta
+    ist "on" daher der eindeutige Laufzustand: fehlt es, ist das Gerät aus.
+    "level" taugt dafür nicht (Entfeuchter: aus = level 1, an = level 0).
+    Bei anderen Antworten (z. B. getConfigField) bleibt der Zustand unberührt.
+    """
     if not isinstance(block, dict) or not block or _is_config_block(block):
         return None, None
     if "mLevel" in block or "mOnOff" in block:
         return None, None
     level = block.get("level")
     level = int(level) if isinstance(level, (int, float)) else None
+    if devsta:
+        return bool(block.get("on", 0)), level
     on = block.get("on")
-    on = bool(on) if on is not None else (level > 0 if level is not None else None)
-    return on, level
+    return (bool(on) if on is not None else None), level
 
 
 class SpiderFarmerGGSCoordinatorExt(SpiderFarmerGGSCoordinator):
@@ -83,21 +91,36 @@ class SpiderFarmerGGSCoordinatorExt(SpiderFarmerGGSCoordinator):
             if not hasattr(self.data, name):
                 setattr(self.data, name, None)
 
+    def _parse_payload(self, json_str: str) -> None:
+        # Methode merken, damit _parse_devices getDevSta erkennt (2026.12.5).
+        try:
+            msg = json.loads(json_str)
+            self._ext_devsta = isinstance(msg, dict) and msg.get("method") == "getDevSta"
+        except (json.JSONDecodeError, TypeError):
+            self._ext_devsta = False
+        try:
+            super()._parse_payload(json_str)
+        finally:
+            self._ext_devsta = False
+
     def _parse_devices(self, data: dict) -> None:
         super()._parse_devices(data)
         self._init_ext_fields()
         d = self.data
+        devsta = getattr(self, "_ext_devsta", False)
 
-        on, level = _runtime(data.get("humidifier"))
-        if level is not None or on is not None:
-            d.humidifier_run_level = level
+        on, level = _runtime(data.get("humidifier"), devsta)
+        if on is not None:
             d.humidifier_running = on
+        if level is not None:
+            d.humidifier_run_level = level
 
         dehumidifier = data.get("dehumidifier")
-        on, level = _runtime(dehumidifier)
-        if level is not None or on is not None:
-            d.dehumidifier_level = level
+        on, level = _runtime(dehumidifier, devsta)
+        if on is not None:
             d.dehumidifier_on = on
+        if level is not None:
+            d.dehumidifier_level = level
         if isinstance(dehumidifier, dict) and "modeType" in dehumidifier:
             d.dehumidifier_mode = dehumidifier["modeType"]
 
