@@ -1,41 +1,73 @@
-# Spider Farmer GGS – Fork mit Erweiterungen
+# Spider Farmer GGS für Home Assistant
 
-Dieses Repository ist ein Fork von [MarcHard-tech/spider-farmer-ggs-ble](https://github.com/MarcHard-tech/spider-farmer-ggs-ble). Grundlage ist dessen Version 2.0.0, die den verschlüsselten Bluetooth-Protokollstand der Firmware von 2026 unterstützt.
+[![HACS Custom](https://img.shields.io/badge/HACS-Custom-41BDF5.svg)](https://hacs.xyz)
+[![Version](https://img.shields.io/github/v/release/wuschel1337/spider-farmer-ggs-ble?label=Version)](https://github.com/wuschel1337/spider-farmer-ggs-ble/releases)
+[![CI](https://github.com/wuschel1337/spider-farmer-ggs-ble/actions/workflows/ci.yml/badge.svg)](https://github.com/wuschel1337/spider-farmer-ggs-ble/actions/workflows/ci.yml)
 
-## Dank an Marc
+Bindet den Spider Farmer GGS Grow-Controller lokal per Bluetooth in Home Assistant ein, ohne Cloud und ohne Hersteller-Konto. Dieses Repository ist ein Fork von [MarcHard-tech/spider-farmer-ggs-ble](https://github.com/MarcHard-tech/spider-farmer-ggs-ble) (Version 2.0.0) mit einigen Ergänzungen.
 
-Ein großes Dankeschön und viele Grüße an Marc (MarcHard-tech). Ohne seine Arbeit gäbe es diesen Fork nicht: Er hat das neue, verschlüsselte Protokoll nachvollziehbar gemacht, die Integration auf den aktuellen Firmwarestand gebracht und alles so sauber dokumentiert, dass man darauf aufbauen kann. Die Protokollbeschreibung weiter unten stammt vollständig von ihm.
+## Funktionen
 
-Dank gilt ebenso [cr0ssn0tice](https://github.com/cr0ssn0tice/Spider-Farmer-GGS-Controller-MQTT) für die Vorarbeit am ursprünglichen Protokoll.
+- Alles aus dem Original: Sensoren für Klima, Boden und Grow-Plan, Schalter und Regler für Lüfter, Licht, Gebläse, Befeuchter und Heizung, Betriebsmodi und Zeitpläne
+- Neu im Fork, nur lesend:
+  - Entfeuchter: Zustand, Stufe und Modus
+  - Befeuchter: tatsächliche Laufstufe statt der eingestellten Stufe
+  - Alarme: Kennung und Gerätetyp des letzten Alarms, z. B. für Benachrichtigungen
+- Installation über HACS
 
-## Was der Fork ergänzt
+Die Originaldateien `coordinator.py` und `sensor.py` bleiben unverändert. Die Ergänzungen liegen in `coordinator_ext.py` und `sensor_ext.py`, damit sich Änderungen aus dem Original leicht übernehmen lassen.
 
-Der Fork erweitert das Original ausschließlich lesend. Es werden keine zusätzlichen Befehle an den Controller gesendet.
+## Voraussetzungen
 
-- **Entfeuchter:** neue Sensoren für Zustand, Stufe und Modus des Entfeuchters.
-- **Befeuchter:** die tatsächliche Laufstufe als eigener Sensor. Das Original liest die Stufe teilweise aus dem Konfigurationsblock, wodurch nach einer Konfigurationsabfrage „Stufe 1“ angezeigt werden konnte, obwohl der Befeuchter nicht lief. Die neuen Sensoren werten nur die Laufzeitdaten aus.
-- **Alarme:** Kennung und Gerätetyp des zuletzt gemeldeten Alarms, damit sich Benachrichtigungen pro Alarm auslösen lassen.
-- **Installation über HACS:** eine `hacs.json` liegt bei.
+- Home Assistant ab Version 2024.1
+- [HACS](https://hacs.xyz/docs/use/) für die einfache Installation (ohne HACS geht es auch manuell, siehe unten)
+- Ein Spider Farmer GGS Controller mit aktueller Firmware (meldet sich per Bluetooth als `SF-GGS-CB`)
+- Bluetooth in Reichweite des Controllers. Am zuverlässigsten ist ein ESP32 als [ESPHome-Bluetooth-Proxy](https://esphome.io/components/bluetooth_proxy.html) direkt neben dem Controller.
 
-Die Originaldateien `coordinator.py` und `sensor.py` bleiben unverändert. Die Erweiterungen liegen getrennt in `coordinator_ext.py` und `sensor_ext.py`, damit sich spätere Änderungen aus dem Original leicht übernehmen lassen.
+**Tipp aus der Praxis:** Den Proxy per LAN anbinden, z. B. mit einem ESP32 mit Netzwerkanschluss wie dem WT32-ETH01. Ein Proxy über WLAN lief bei uns sehr unzuverlässig, mit häufigen Verbindungsabbrüchen. Per LAN ist es seitdem stabil.
 
 ## Installation
 
-1. In HACS unter *Benutzerdefinierte Repositories* dieses Repository als Typ *Integration* hinzufügen.
-2. Die Integration installieren und Home Assistant neu starten.
-3. Einrichtung wie im Original beschrieben (siehe unten).
+### Über HACS (empfohlen)
 
-## Versionen
+[![In HACS öffnen](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=wuschel1337&repository=spider-farmer-ggs-ble&category=integration)
 
-Der Fork verwendet Versionen nach dem Schema `JJJJ.MM.N`. Welche Version des Originals jeweils die Grundlage bildet, steht im [Changelog](CHANGELOG.md).
+1. Auf den Button klicken oder in HACS oben rechts über ⋮ → *Benutzerdefinierte Repositories* die Adresse `https://github.com/wuschel1337/spider-farmer-ggs-ble` mit dem Typ *Integration* hinzufügen.
+2. *Spider Farmer GGS Controller* installieren.
+3. Home Assistant neu starten.
 
-## Hinweis
+### Manuell
 
-Die Hinweise des Originals gelten auch hier: Die Integration steuert Geräte, von denen Pflanzen abhängen. Die Nutzung erfolgt auf eigene Verantwortung.
+1. Einen Ordner `config/custom_components/spider_farmer_ggs/` anlegen und alle Dateien aus diesem Repository hineinkopieren.
+2. Home Assistant neu starten.
+
+## Einrichtung
+
+[![Integration hinzufügen](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=spider_farmer_ggs)
+
+*Einstellungen → Geräte & Dienste → Integration hinzufügen → Spider Farmer* und die Bluetooth-Adresse des Controllers eingeben. Sie steht unter *Einstellungen → Geräte & Dienste → Bluetooth* beim Eintrag `SF-GGS-CB`.
+
+## Nutzung
+
+Die Entitäten erscheinen am Gerät des Controllers. Entitäten für Hardware, die nicht angeschlossen ist, bleiben „nicht verfügbar“. Das ist normal, sie lassen sich in den Entitätseinstellungen deaktivieren.
+
+Dienste für Grow-Phasen, Betriebsmodi und Diagnose beschreibt das Original weiter unten.
+
+## Probleme
+
+- **Controller taucht nicht auf:** Er nimmt nur eine Bluetooth-Verbindung gleichzeitig an. Die Spider-Farmer-App schließen. Steht der Bluetooth-Adapter auf passivem Scannen, kommt der Name `SF-GGS-CB` nie an.
+- **Häufige Abbrüche:** Proxy näher an den Controller und per LAN statt WLAN anbinden (siehe Tipp oben).
+- **Werte hängen etwa 12 Sekunden hinterher:** normal, der Controller übernimmt Änderungen verzögert.
+
+## Hinweise
+
+Die Integration steuert Geräte, von denen Pflanzen abhängen. Nutzung auf eigene Verantwortung, ohne Gewährleistung, wie im Original. Großer Dank an Marc (MarcHard-tech) für die Integration und die Protokollbeschreibung, und an [cr0ssn0tice](https://github.com/cr0ssn0tice/Spider-Farmer-GGS-Controller-MQTT) für die Vorarbeit.
+
+Versionen folgen dem Schema `JJJJ.MM.N`, Änderungen stehen im [Changelog](CHANGELOG.md).
 
 ---
 
-*Ab hier folgt die unveränderte Beschreibung des Originals.*
+*Ab hier folgt die unveränderte Beschreibung des Originals (englisch).*
 
 ---
 

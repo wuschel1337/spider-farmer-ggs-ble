@@ -1,0 +1,15 @@
+name: CI
+
+# Offizielle HACS-Prüfung
+on:
+  push:
+  pull_request:
+
+jobs:
+  hacs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: hacs/action@main
+        with:
+          category: integration
+          ignore: brands
