@@ -12,4 +12,5 @@ jobs:
       - uses: hacs/action@main
         with:
           category: integration
-          ignore: brands
+          # Das Original hat keine Lizenzdatei, deshalb wird diese Prüfung übersprungen
+          ignore: brands license
